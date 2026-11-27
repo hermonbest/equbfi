@@ -273,8 +273,8 @@ export function PoolCard({
         ) : (
           <span>
             Round {account.currentRound + 1} of {account.maxMembers}: Members pay{" "}
-            {formatSol(account.contribution)} SOL into the Vault. Winner is
-            Member #{account.currentRound + 1}.
+            {formatSol(account.contribution)} SOL into the Vault before the
+            deadline.
           </span>
         )}
       </div>
@@ -299,7 +299,7 @@ export function PoolCard({
           {account.members.map((m, idx) => {
             const isMe = walletKey ? m.equals(walletKey) : false;
             const isRoundWinner =
-              status === "Active" && idx === account.currentRound;
+              allPaidThisRound && idx === account.currentRound;
             const paid = account.paidThisRound[idx];
             const defaulted = account.defaulted[idx];
             const won = account.hasWon[idx];
