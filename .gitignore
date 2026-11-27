@@ -1,0 +1,12 @@
+# Dependencies & Build Artifacts
+node_modules/
+app/node_modules/
+app/.next/
+app/out/
+target/
+.anchor/
+
+# Environment & Keys
+.env
+.env*.local
+*.keypair.json
