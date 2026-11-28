@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { BN } from "@coral-xyz/anchor";
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
@@ -17,8 +17,9 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   ExternalLink,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   PROGRAM_ID,
@@ -26,16 +27,50 @@ import {
   PoolWithKey,
   getPoolPda,
   getProgram,
+  getStatusLabel,
   getVaultPda,
 } from "@/lib/equbfi";
 import { PoolCard } from "@/components/PoolCard";
 import { CreatePoolModal } from "@/components/CreatePoolModal";
 
+const subscribeMode = (cb: () => void) => {
+  window.addEventListener("equbfi-mode-change", cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener("equbfi-mode-change", cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+
+const getModeSnapshot = (): "light" | "dark" => {
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.dataset.mode === "light" ? "light" : "dark";
+};
+
+const getServerModeSnapshot = (): "light" | "dark" => "dark";
+
 export default function Home() {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
+  const mode = useSyncExternalStore(
+    subscribeMode,
+    getModeSnapshot,
+    getServerModeSnapshot
+  );
+
+  const toggleMode = () => {
+    const next = mode === "dark" ? "light" : "dark";
+    document.documentElement.dataset.mode = next;
+    try {
+      localStorage.setItem("equbfi-mode", next);
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+    window.dispatchEvent(new Event("equbfi-mode-change"));
+  };
 
   const [pools, setPools] = useState<PoolWithKey[]>([]);
+  const [poolFilter, setPoolFilter] = useState<"live" | "mine" | "all">("live");
   const [loadingPools, setLoadingPools] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -221,133 +256,229 @@ export default function Home() {
     });
   };
 
+  const filteredPools = useMemo(() => {
+    if (poolFilter === "all") return pools;
+    if (poolFilter === "mine") {
+      if (!wallet) return [];
+      return pools.filter(
+        ({ account }) =>
+          account.creator.equals(wallet.publicKey) ||
+          account.members.some((m) => m.equals(wallet.publicKey))
+      );
+    }
+    return pools.filter(({ account }) => {
+      const status = getStatusLabel(account.status);
+      return status === "Open" || status === "Active";
+    });
+  }, [pools, poolFilter, wallet]);
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-paper text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
+      <header className="sticky top-0 z-30 border-b-2 border-rule bg-paper">
+        <div className="eq-container h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex items-stretch h-9 border-2 border-ink bg-paper-3" aria-hidden="true">
+              <span className="w-2 bg-accent-2" />
+              <span className="w-2 bg-accent" />
+              <span className="w-7 flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4 text-ink" />
+              </span>
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-white leading-none">
+              <h1 className="text-lg font-bold tracking-tight text-ink leading-none">
                 EqubFi
               </h1>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Solana Devnet ROSCA
               </p>
             </div>
           </div>
 
-          <WalletMultiButton />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleMode}
+              className="eq-btn eq-btn--icon"
+              aria-label={
+                mode === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              title={
+                mode === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+            >
+              {mode === "dark" ? (
+                <Sun className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+            <WalletMultiButton />
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
-        {/* Hero / Quick Summary */}
-        <section className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                <Sparkles className="w-3.5 h-3.5" />
-                Collateral-Protected Group Savings
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">
+      <main className="flex-1 eq-container py-6 space-y-6">
+        {/* Constructivist Workspace Header */}
+        <section className="eq-panel--purple p-6 relative">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2 border-l-4 border-accent pl-4">
+              <h2 className="text-2xl font-bold text-ink">
                 Save together. Zero middlemen.
               </h2>
-              <p className="text-sm text-slate-300 max-w-xl">
+              <p className="text-sm text-ink-2 max-w-xl">
                 Members lock a 1x stake, contribute each round, and take turns
                 collecting the pot. Early winners prepay future rounds via
                 holdback, and missed payments get slashed after the deadline.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
               <button
+                type="button"
                 onClick={fetchPools}
                 disabled={loadingPools}
-                className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer"
+                className="eq-btn eq-btn--icon"
                 aria-label="Refresh pools"
               >
                 <RefreshCw
-                  className={`w-5 h-5 ${loadingPools ? "animate-spin" : ""}`}
+                  className={`w-4 h-4 ${
+                    loadingPools ? "motion-safe:animate-spin" : ""
+                  }`}
+                  aria-hidden="true"
                 />
               </button>
               <button
+                type="button"
                 onClick={() => setModalOpen(true)}
                 disabled={!wallet}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold px-4 py-3 text-sm transition cursor-pointer"
+                className="eq-btn eq-btn--primary"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 New Equb Pool
               </button>
             </div>
           </div>
 
           {!wallet && (
-            <p className="text-xs text-amber-300 mt-3">
+            <p className="border-l-4 border-accent-2 bg-paper-3 px-3 py-2 text-xs text-ink-2 mt-4">
               Connect a Devnet wallet (Phantom or Solflare) in the top right to
               create or join a pool.
             </p>
           )}
         </section>
 
-        {/* Status Toast */}
+        {/* Status Banner */}
         {statusMsg && (
           <div
-            className={`rounded-xl px-4 py-3 text-sm border flex items-center justify-between gap-3 ${
+            role="status"
+            className={`px-4 py-3 text-sm border-2 bg-paper-2 flex items-center justify-between gap-3 ${
               statusMsg.type === "ok"
-                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
-                : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+                ? "border-accent text-accent"
+                : "border-error text-error"
             }`}
           >
-            <span className="truncate">{statusMsg.text}</span>
+            <span className="truncate font-medium">{statusMsg.text}</span>
             {statusMsg.tx && (
               <a
                 href={`https://explorer.solana.com/tx/${statusMsg.tx}?cluster=devnet`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold underline shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-bold underline shrink-0"
               >
-                View Tx <ExternalLink className="w-3 h-3" />
+                View Tx <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             )}
           </div>
         )}
 
-        {/* Pools Grid */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
-              On-Chain Pools ({pools.length})
-            </h3>
+        {/* Pools Ledger */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-rule pb-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                <span className="inline-block w-2.5 h-2.5 bg-accent" aria-hidden="true" />
+                On-chain pools{" "}
+                <span className="eq-measure text-muted">
+                  ({filteredPools.length}
+                  {filteredPools.length !== pools.length ? ` of ${pools.length}` : ""})
+                </span>
+              </h3>
+              <div className="flex items-center gap-1" role="group" aria-label="Filter pools">
+                {(
+                  [
+                    { id: "live", label: "Open & Active" },
+                    { id: "mine", label: "My Pools" },
+                    { id: "all", label: "All" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPoolFilter(tab.id)}
+                    className={`px-2.5 py-1 text-xs font-semibold border transition-colors ${
+                      poolFilter === tab.id
+                        ? "border-accent bg-accent text-paper"
+                        : "border-rule text-muted hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <a
               href={`https://explorer.solana.com/address/${PROGRAM_ID.toBase58()}?cluster=devnet`}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-slate-400 hover:text-emerald-400 inline-flex items-center gap-1"
+              className="eq-measure text-xs text-muted hover:text-accent inline-flex items-center gap-1"
             >
-              Program: {PROGRAM_ID.toBase58().slice(0, 6)}...
-              <ExternalLink className="w-3 h-3" />
+              Program: {PROGRAM_ID.toBase58().slice(0, 6)}…
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
           </div>
 
           {loadingPools && pools.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-400">
-              Loading Equb pools from Solana Devnet...
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="eq-panel p-6 space-y-4"
+                  aria-busy="true"
+                >
+                  <div className="h-5 w-32 bg-paper-3" />
+                  <div className="h-14 border-y border-rule bg-paper-3/60" />
+                  <div className="h-24 bg-paper-3/40" />
+                </div>
+              ))}
             </div>
-          ) : pools.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center space-y-2">
-              <p className="text-sm text-slate-300">No Equb pools found yet.</p>
-              <p className="text-xs text-slate-500">
-                Connect your wallet and click &ldquo;New Equb Pool&rdquo; to
-                create the first one.
+          ) : filteredPools.length === 0 ? (
+            <div className="eq-panel p-10 text-center space-y-3">
+              <p className="text-sm font-bold text-ink">
+                {pools.length === 0
+                  ? "No Equb pools found yet."
+                  : "No pools match this filter."}
               </p>
+              <p className="text-xs text-muted">
+                {pools.length === 0
+                  ? 'Connect your wallet and click "New Equb Pool" to create the first one.'
+                  : poolFilter === "mine" && !wallet
+                    ? "Connect your wallet to view pools you created or joined."
+                    : "Create a new pool or switch to All to view completed pools."}
+              </p>
+              {pools.length > 0 && poolFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setPoolFilter("all")}
+                  className="eq-btn"
+                >
+                  Show All Pools ({pools.length})
+                </button>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pools.map((item) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {filteredPools.map((item) => (
                 <PoolCard
                   key={item.publicKey.toBase58()}
                   item={item}
@@ -369,23 +500,24 @@ export default function Home() {
 
         {/* Live Step-by-Step Session Log */}
         {sessionLogs.length > 0 && (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Live Session Log (Step-by-Step)
+          <section className="eq-panel p-4 space-y-3">
+            <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+              <span className="inline-block w-2.5 h-2.5 bg-accent-2" aria-hidden="true" />
+              Live session log (step-by-step)
             </h3>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+            <div className="divide-y divide-rule-2 border-t border-rule-2 max-h-48 overflow-y-auto">
               {sessionLogs.map((log, i) => (
                 <div
                   key={`${log.time}-${i}`}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 py-2 px-1 text-xs"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-slate-500 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="eq-measure text-muted shrink-0">
                       {log.time}
                     </span>
                     <span
-                      className={`truncate ${
-                        log.ok ? "text-emerald-300" : "text-rose-300"
+                      className={`truncate font-medium ${
+                        log.ok ? "text-accent" : "text-error"
                       }`}
                     >
                       {log.text}
@@ -396,7 +528,7 @@ export default function Home() {
                       href={`https://explorer.solana.com/tx/${log.tx}?cluster=devnet`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-emerald-400 hover:underline font-mono shrink-0"
+                      className="text-ink-2 hover:text-accent underline shrink-0"
                     >
                       Explorer ↗
                     </a>

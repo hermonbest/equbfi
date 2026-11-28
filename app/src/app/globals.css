@@ -1,19 +1,236 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (Solana Constructivism) · redesign: full
+ * brand: Solana (spec 2026-11-27) · modes: light+dark · nav: edge-aligned 2px Constructivist bar · signature: 3-color geometric Equb pool ledger · states: loading, empty, error, active, completed
+ * axes: dual-mode/geometric-sans/solana-green-purple · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, stripped gradients entirely for flat Constructivist Solana Green/Purple/Black blocks */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-:root {
-  --background: #020617;
-  --foreground: #f8fafc;
+.eq-container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.eq-measure {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+/* Constructivist hard-offset surfaces (0px blur, 0px radius) */
+.eq-panel {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  box-shadow: 4px 4px 0px var(--color-rule-2);
+}
+
+.eq-panel--purple {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-accent-2);
+  box-shadow: 4px 4px 0px var(--color-accent-2);
+}
+
+/* Controls: eight states, Constructivist 2px border + hard-offset press */
+.eq-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.eq-btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+@media (hover: hover) {
+  .eq-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--color-paper-2);
+    border-color: var(--color-ink);
+  }
+}
+
+.eq-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.eq-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(2px, 2px);
+}
+
+.eq-btn:disabled,
+.eq-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.eq-btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: 3px 3px 0px var(--color-accent-2);
+}
+
+@media (hover: hover) {
+  .eq-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+    border-color: var(--color-ink);
+  }
+}
+
+.eq-btn--primary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--color-accent-2);
+}
+
+.eq-btn--danger {
+  background: transparent;
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+@media (hover: hover) {
+  .eq-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--color-error) 14%, var(--color-paper-2));
+    border-color: var(--color-error);
+  }
+}
+
+.eq-btn--icon {
+  width: 40px;
+  padding: 0;
+}
+
+.eq-btn--sm {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  font-size: var(--text-xs);
+}
+
+.eq-btn--sm::after {
+  inset: -6px 0;
+}
+
+/* Inputs: constant 2px Constructivist border, inset focus ring */
+.eq-input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  outline: 2px solid transparent;
+  outline-offset: -4px;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .eq-input:hover:not(:disabled) {
+    background: var(--color-paper-2);
+    border-color: var(--color-ink-2);
+  }
+}
+
+.eq-input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+  border-color: var(--color-accent-2);
+}
+
+.eq-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.eq-input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.eq-helper {
+  min-height: 1lh;
+  margin-top: var(--space-2xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.eq-helper--error {
+  color: var(--color-error);
+}
+
+/* Wallet Adapter override: Constructivist Solana Purple + Black */
+.wallet-adapter-button-trigger {
+  height: 40px !important;
+  padding: 0 var(--space-md) !important;
+  border-radius: var(--radius-card) !important;
+  border: var(--rule-hair) solid var(--color-accent-2) !important;
+  background: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
+  font-family: var(--font-body) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 700 !important;
+  box-shadow: 3px 3px 0px var(--color-accent-2) !important;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out) !important;
+}
+
+.wallet-adapter-button-trigger:hover {
+  background: var(--color-paper-3) !important;
+  border-color: var(--color-accent) !important;
+}
+
+.wallet-adapter-button-trigger:active {
+  transform: translate(2px, 2px) !important;
+}
+
+.wallet-adapter-button-trigger:focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px !important;
+}
+
+.wallet-adapter-dropdown-list {
+  border-radius: var(--radius-card) !important;
+  border: var(--rule-hair) solid var(--color-accent-2) !important;
+  background: var(--color-paper-2) !important;
+  box-shadow: 4px 4px 0px var(--color-accent-2) !important;
+}
+
+.wallet-adapter-dropdown-list-item {
+  border-radius: var(--radius-card) !important;
+  color: var(--color-ink) !important;
+  font-family: var(--font-body) !important;
+}
+
+.wallet-adapter-dropdown-list-item:hover {
+  background: var(--color-paper-3) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq-btn,
+  .eq-input,
+  .wallet-adapter-button-trigger {
+    transition: none !important;
+  }
 }

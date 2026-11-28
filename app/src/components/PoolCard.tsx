@@ -131,22 +131,22 @@ export function PoolCard({
 
   const statusBadge =
     status === "Open"
-      ? "bg-sky-500/15 text-sky-300 border-sky-500/30"
+      ? "bg-accent-2 text-accent-2-ink border-accent-2"
       : status === "Active"
-      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-      : "bg-purple-500/15 text-purple-300 border-purple-500/30";
+      ? "bg-accent text-accent-ink border-accent"
+      : "bg-paper-3 text-ink border-rule";
 
   return (
-    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col gap-4 shadow-lg">
+    <article className="eq-panel p-6 flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 pb-1">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold text-white">
+            <span className="text-base font-bold text-ink eq-measure">
               Pool #{account.poolId.toString()}
             </span>
             <span
-              className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${statusBadge}`}
+              className={`text-xs font-bold px-2 py-0.5 border ${statusBadge}`}
             >
               {status}
             </span>
@@ -155,55 +155,56 @@ export function PoolCard({
             href={`https://explorer.solana.com/address/${publicKey.toBase58()}?cluster=devnet`}
             target="_blank"
             rel="noreferrer"
-            className="text-xs text-slate-400 hover:text-emerald-400 inline-flex items-center gap-1 mt-1"
+            className="eq-measure text-xs text-muted hover:text-ink inline-flex items-center gap-1 mt-1"
           >
             {shortenKey(publicKey)}
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3 h-3" aria-hidden="true" />
           </a>
         </div>
 
         <div className="text-right">
-          <div className="text-sm font-semibold text-emerald-400">
+          <div className="eq-measure text-sm font-medium text-accent">
             {formatSol(account.contribution)} SOL / round
           </div>
           <a
             href={`https://explorer.solana.com/address/${vaultPda.toBase58()}?cluster=devnet`}
             target="_blank"
             rel="noreferrer"
-            className="text-xs text-slate-400 hover:text-emerald-400 inline-flex items-center justify-end gap-1"
+            className="eq-measure text-xs text-muted hover:text-ink inline-flex items-center justify-end gap-1 mt-1"
             title="On-chain Vault PDA where group funds are locked"
           >
-            Vault: {formatSol(vaultBalance)} SOL <ExternalLink className="w-3 h-3" />
+            Vault: {formatSol(vaultBalance)} SOL{" "}
+            <ExternalLink className="w-3 h-3" aria-hidden="true" />
           </a>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-950/60 p-3 text-center border border-slate-800/70">
-        <div>
-          <div className="text-xs text-slate-400 flex items-center justify-center gap-1">
-            <Users className="w-3.5 h-3.5" /> Members
+      {/* Ruled Stats Strip */}
+      <div className="grid grid-cols-3 border-y border-rule divide-x divide-rule py-3 text-center">
+        <div className="px-2">
+          <div className="text-xs text-muted flex items-center justify-center gap-1">
+            <Users className="w-3.5 h-3.5" aria-hidden="true" /> Members
           </div>
-          <div className="text-sm font-semibold text-white mt-0.5">
+          <div className="eq-measure text-sm font-medium text-ink mt-1">
             {account.members.length} / {account.maxMembers}
           </div>
         </div>
-        <div>
-          <div className="text-xs text-slate-400 flex items-center justify-center gap-1">
-            <Coins className="w-3.5 h-3.5" /> Round Pot
+        <div className="px-2">
+          <div className="text-xs text-muted flex items-center justify-center gap-1">
+            <Coins className="w-3.5 h-3.5" aria-hidden="true" /> Round pot
           </div>
-          <div className="text-sm font-semibold text-white mt-0.5">
+          <div className="eq-measure text-sm font-medium text-ink mt-1">
             {formatSol(account.roundPot)} SOL
           </div>
         </div>
-        <div>
-          <div className="text-xs text-slate-400 flex items-center justify-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
+        <div className="px-2">
+          <div className="text-xs text-muted flex items-center justify-center gap-1">
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
             {status === "Active" ? "Deadline" : "Round"}
           </div>
           <div
-            className={`text-sm font-semibold mt-0.5 ${
-              deadlinePassed ? "text-amber-400" : "text-white"
+            className={`eq-measure text-sm font-medium mt-1 ${
+              deadlinePassed ? "text-accent" : "text-ink"
             }`}
           >
             {status === "Active"
@@ -217,15 +218,23 @@ export function PoolCard({
         </div>
       </div>
 
-      {/* Clear Transaction & State Explainer */}
-      <div className="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3 py-2 text-xs text-slate-300">
+      {/* State Explainer */}
+      <div
+        className={`border-l-2 pl-3 py-1 text-xs ${
+          allPaidThisRound || deadlinePassed
+            ? "border-accent text-ink"
+            : "border-rule text-ink-2"
+        }`}
+      >
         {status === "Open" ? (
           <span>
             Waiting for{" "}
-            <strong className="text-white">
+            <strong className="text-ink font-medium eq-measure">
               {account.maxMembers - account.members.length}
             </strong>{" "}
-            more member(s) to lock {formatSol(account.contribution)} SOL stake.
+            more member(s) to lock{" "}
+            <span className="eq-measure">{formatSol(account.contribution)}</span>{" "}
+            SOL stake.
           </span>
         ) : status === "Completed" ? (
           <span>
@@ -248,16 +257,19 @@ export function PoolCard({
 
             if (isDef) {
               return (
-                <span className="text-amber-200">
-                  Member #{account.currentRound + 1} defaulted — payout
-                  forfeited! Click Release to roll pot to honest members.
+                <span className="text-accent">
+                  Member #{account.currentRound + 1} defaulted, payout
+                  forfeited. Click Release to roll pot to honest members.
                 </span>
               );
             }
             return (
-              <span className="text-emerald-200">
-                Ready for Payout: Member #{account.currentRound + 1} receives{" "}
-                <strong>{formatSol(payoutNow)} SOL</strong> now
+              <span className="text-success">
+                Ready for payout: Member #{account.currentRound + 1} receives{" "}
+                <strong className="font-medium eq-measure">
+                  {formatSol(payoutNow)} SOL
+                </strong>{" "}
+                now
                 {holdback > 0
                   ? ` (${formatSol(holdback)} SOL held in Vault to prepay ${remRounds} future round(s))`
                   : " (full pot, final round)"}
@@ -266,36 +278,36 @@ export function PoolCard({
             );
           })()
         ) : deadlinePassed ? (
-          <span className="text-amber-200">
-            Deadline expired! Click <strong>Slash</strong> next to any unpaid
-            member to move their stake into the pot.
+          <span className="text-accent">
+            Deadline expired. Click <strong className="font-medium">Slash</strong>{" "}
+            next to any unpaid member to move their stake into the pot.
           </span>
         ) : (
           <span>
             Round {account.currentRound + 1} of {account.maxMembers}: Members pay{" "}
-            {formatSol(account.contribution)} SOL into the Vault before the
-            deadline.
+            <span className="eq-measure">{formatSol(account.contribution)}</span>{" "}
+            SOL into the Vault before the deadline.
           </span>
         )}
       </div>
 
       {account.forfeitedPot.toNumber() > 0 && (
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs text-amber-200 flex items-center justify-between">
-          <span>Rolled-over Forfeited Pot:</span>
-          <span className="font-semibold">
+        <div className="border-y border-accent/40 bg-paper-3 px-3 py-2 text-xs text-ink flex items-center justify-between">
+          <span>Rolled-over forfeited pot</span>
+          <span className="eq-measure font-medium text-accent">
             {formatSol(account.forfeitedPot)} SOL
           </span>
         </div>
       )}
 
-      {/* Member List */}
+      {/* Member Ledger */}
       <div className="space-y-2">
-        <div className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+        <div className="text-xs font-medium text-muted">
           {status === "Active"
             ? `Round ${account.currentRound + 1} of ${account.maxMembers}`
-            : "Members & Stakes"}
+            : "Members & stakes"}
         </div>
-        <div className="space-y-1.5">
+        <div className="divide-y divide-rule-2 border-y border-rule-2">
           {account.members.map((m, idx) => {
             const isMe = walletKey ? m.equals(walletKey) : false;
             const isRoundWinner =
@@ -308,58 +320,60 @@ export function PoolCard({
             return (
               <div
                 key={m.toBase58()}
-                className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs border ${
-                  isRoundWinner
-                    ? "bg-emerald-950/30 border-emerald-500/40"
-                    : "bg-slate-950/40 border-slate-800/80"
+                className={`flex items-center justify-between gap-2 px-2 py-2 text-xs ${
+                  isRoundWinner ? "bg-paper-3" : ""
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-slate-500 font-mono">#{idx + 1}</span>
-                  <span className="font-mono text-slate-200 truncate">
+                  <span className="eq-measure text-muted-2">#{idx + 1}</span>
+                  <span className="eq-measure text-ink-2 truncate">
                     {shortenKey(m)}
                   </span>
                   {isMe && (
-                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 text-[10px]">
+                    <span className="px-1.5 py-0.5 border border-rule text-accent-2 text-xs">
                       You
                     </span>
                   )}
                   {isRoundWinner && (
-                    <span className="inline-flex items-center gap-0.5 text-amber-300 text-[10px] font-medium">
-                      <Trophy className="w-3 h-3" /> Next
+                    <span className="inline-flex items-center gap-1 text-accent text-xs font-medium">
+                      <Trophy className="w-3 h-3" aria-hidden="true" /> Next
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-slate-400">
+                  <span className="eq-measure text-muted">
                     Stake: {formatSol(stake)}
                     {stake.gt(account.contribution) && (
-                      <span className="text-emerald-400 ml-1">(Prepaid)</span>
+                      <span className="text-success ml-1">(Prepaid)</span>
                     )}
                   </span>
                   {defaulted ? (
-                    <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">
+                    <span className="px-1.5 py-0.5 border border-error/50 text-error">
                       Defaulted
                     </span>
                   ) : won ? (
-                    <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
-                      Paid Out
+                    <span className="px-1.5 py-0.5 border border-rule text-ink-2">
+                      Paid out
                     </span>
                   ) : null}
                   {status === "Active" &&
                     (paid ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <CheckCircle2
+                        className="w-4 h-4 text-success"
+                        aria-label="Paid"
+                      />
                     ) : deadlinePassed ? (
                       <button
+                        type="button"
                         onClick={() => onSlash(publicKey, idx)}
                         disabled={busyAction !== null}
-                        className="px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-medium inline-flex items-center gap-1 cursor-pointer"
+                        className="eq-btn eq-btn--danger eq-btn--sm"
                       >
-                        <ShieldAlert className="w-3 h-3" /> Slash
+                        <ShieldAlert className="w-3 h-3" aria-hidden="true" /> Slash
                       </button>
                     ) : (
-                      <span className="text-slate-500">Unpaid</span>
+                      <span className="text-muted-2">Unpaid</span>
                     ))}
                 </div>
               </div>
@@ -372,9 +386,10 @@ export function PoolCard({
       <div className="flex flex-wrap gap-2 pt-1">
         {status === "Open" && !isMember && walletKey && (
           <button
+            type="button"
             onClick={() => onJoin(publicKey)}
             disabled={busyAction !== null}
-            className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+            className="eq-btn eq-btn--primary flex-1"
           >
             Join & Stake {formatSol(account.contribution)} SOL
           </button>
@@ -384,9 +399,10 @@ export function PoolCard({
           isMember &&
           !(isCreator && account.members.length > 1) && (
             <button
+              type="button"
               onClick={() => onLeave(publicKey)}
               disabled={busyAction !== null}
-              className="flex-1 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 font-medium py-2.5 text-sm transition cursor-pointer"
+              className="eq-btn flex-1"
             >
               Leave Pool
             </button>
@@ -396,9 +412,10 @@ export function PoolCard({
           isMember &&
           !account.paidThisRound[myIndex] && (
             <button
+              type="button"
               onClick={() => onContribute(publicKey)}
               disabled={busyAction !== null}
-              className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+              className="eq-btn eq-btn--primary flex-1"
             >
               {account.hasWon[myIndex]
                 ? "Confirm Round (From Holdback)"
@@ -408,9 +425,10 @@ export function PoolCard({
 
         {status === "Active" && allPaidThisRound && currentWinner && (
           <button
+            type="button"
             onClick={() => onPayout(publicKey, currentWinner)}
             disabled={busyAction !== null}
-            className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+            className="eq-btn eq-btn--primary flex-1"
           >
             Release Round {account.currentRound + 1} Payout
           </button>
@@ -420,19 +438,22 @@ export function PoolCard({
           isMember &&
           !account.claimed[myIndex] && (
             <button
+              type="button"
               onClick={() => onClaim(publicKey)}
               disabled={busyAction !== null}
-              className="flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+              className="eq-btn eq-btn--primary flex-1"
             >
               Claim Remaining Stake
             </button>
           )}
 
-        {status === "Completed" && isCreator && allClaimed && (
+        {((status === "Completed" && isCreator && allClaimed) ||
+          (status === "Open" && isCreator && account.members.length === 0)) && (
           <button
+            type="button"
             onClick={() => onClosePool(publicKey)}
             disabled={busyAction !== null}
-            className="flex-1 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 font-medium py-2.5 text-sm transition cursor-pointer"
+            className="eq-btn flex-1 whitespace-nowrap"
           >
             Close Pool & Reclaim Rent
           </button>
@@ -440,28 +461,29 @@ export function PoolCard({
       </div>
 
       {/* On-chain Activity Toggle */}
-      <div className="border-t border-slate-800/80 pt-2">
+      <div className="border-t border-rule pt-3">
         <div className="flex items-center justify-between">
           <button
+            type="button"
             onClick={() => {
               const next = !showActivity;
               setShowActivity(next);
               if (next) fetchActivity();
             }}
-            className="text-xs text-slate-400 hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs text-muted hover:text-ink inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <History className="w-3.5 h-3.5" />
-            {showActivity ? "Hide Step-by-Step Logs" : "Show Step-by-Step Logs"}
+            <History className="w-3.5 h-3.5" aria-hidden="true" />
+            {showActivity ? "Hide step-by-step logs" : "Show step-by-step logs"}
           </button>
           {loadingLogs && (
-            <span className="text-[11px] text-slate-500">Syncing...</span>
+            <span className="text-xs text-muted-2">Syncing…</span>
           )}
         </div>
 
         {showActivity && (
-          <div className="mt-2 space-y-1.5">
+          <div className="mt-2 divide-y divide-rule-2 border-t border-rule-2">
             {activityLogs.length === 0 ? (
-              <p className="text-xs text-slate-500">No logs found yet.</p>
+              <p className="text-xs text-muted py-2">No logs found yet.</p>
             ) : (
               activityLogs.map((log) => (
                 <a
@@ -469,10 +491,10 @@ export function PoolCard({
                   href={`https://explorer.solana.com/tx/${log.sig}?cluster=devnet`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between rounded-lg bg-slate-950/60 px-2.5 py-1.5 text-xs hover:bg-slate-800/60 transition"
+                  className="flex items-center justify-between py-2 px-1 text-xs hover:bg-paper-3 transition-colors"
                 >
-                  <span className="text-slate-200 font-medium">{log.label}</span>
-                  <span className="text-slate-400 font-mono text-[11px]">
+                  <span className="text-ink-2 font-medium">{log.label}</span>
+                  <span className="eq-measure text-muted">
                     {log.time} ↗
                   </span>
                 </a>
@@ -481,6 +503,6 @@ export function PoolCard({
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }
